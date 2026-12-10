@@ -1,0 +1,195 @@
+# Agentic Dev Prompts (RU)
+
+Библиотека промптов и готовых файлов для **spec-driven разработки с Claude Code**. Подходит для любого стека и архитектуры: монолит, модульный монолит, сервисы, библиотека, CLI, фронтенд; новый проект или существующий код.
+
+Одна спека — одна подфича — одна feature-ветка. **В конце каждой фичи Claude сам проверяет код по Definition of Done**: поднимает систему, выполняет команды, HTTP-запросы и действия в браузере, при провале ищет первопричину, чинит и перепроверяет весь DoD. Человек принимает три решения — спека, план, merge — и утверждает merge по отчёту с доказательствами.
+
+## Флоу
+
+```
+00 Quick start        сразу скиллы и субагенты: kit + один промпт подготовки + пробный прогон
+00 Existing project   маршрут для уже существующего кода: что из 01–05 и как применить
+01 Discovery          интервью → PROJECT.md → проверка рамок → PLAN.md
+02 Foundation         каркас / базовая линия → CLAUDE.md (Команды!) → подготовка к самотестированию
+03 Way of working     WOW.md + шаблон спеки с исполнимым DoD
+04 Spec backlog       этап плана → спеки-заготовки по областям → ревью бэклога
+05 First specs        1–2 спеки вручную: спека → план → реализация → самопроверка → merge
+06 Agents             dod-verifier · spec-compliance-reviewer · integration-smoke-tester
+07 Skills             /new-spec · /start-spec · /finish-spec · /auto-spec · /verify-spec
+08 Daily loop         /auto-spec для знакомого, по шагам для нового
+09 Release validation исследовательский проход · ключевой сценарий как тест · отказ · аудит правил
+10 Next feature       план реализован, нужна новая фича: маленькая · большая · особые случаи
+```
+
+### Цикл одной спеки
+
+```
+/new-spec ──► ГЕЙТ 1: спека и DoD ──► /start-spec ──► ГЕЙТ 2: план
+                                                          │
+   ┌──────────────────────────── /finish-spec ◄───────────┘
+   │  DEVELOP → BUILD (сборка, линтер, тесты)
+   │  SELF-TEST: dod-verifier выполняет каждый DoD-пункт на живой системе
+   │     FAIL → первопричина → исправление → ВЕСЬ DoD заново (≤ 3 итераций)
+   │  REVIEW: spec-compliance-reviewer (спека + архитектурные правила)
+   │  Отчёт о проверке → в спеку
+   └► ГЕЙТ 3: человек подтверждает merge ──► Done ──► merge --no-ff ──► ветка удалена
+```
+
+## Как пользоваться
+
+Работа делится на две части: разовый **вход** — один раз на проект — и **рабочий цикл**, который повторяется для каждой фичи.
+
+```
+                ┌─ A. Новый проект, полный путь:  01 → 02 → 03 → 04 → 05 → 06 → 07
+ВХОД (разово) ──┼─ B. Существующий проект:        00 Existing project (ведёт по 01–05)
+                └─ C. Быстрый старт:              00 Quick start
+                                     │
+                                     ▼
+            ┌──────────── РАБОЧИЙ ЦИКЛ (каждая фича) ────────────┐
+            │  новая работа → размер? (10.1)                     │
+            │     маленькая → /auto-spec <область> <NN>          │
+            │     большая  → 10.2: PROJECT/PLAN → бэклог → спеки │
+            │     особая   → 10.3: новая область / change / fix  │
+            │  каждая спека: ГЕЙТ 1 спека → ГЕЙТ 2 план →        │
+            │     самопроверка DoD + ревью → ГЕЙТ 3 merge        │
+            └────────────────────────────────────────────────────┘
+                                     │
+            ПЕРИОДИЧЕСКИ: 09 — перед релизом или после крупной фичи
+```
+
+### 1. Вход: выбрать один путь
+
+| Ситуация | Путь | Зачем |
+|---|---|---|
+| Новый проект, хотите понимать каждый артефакт | **A** — этапы 01 → 07 по порядку | Всё создаётся осознанно; на этапе 05 видно, из чего состоит цикл. На этапах 03, 06, 07 Claude генерирует те же файлы, что лежат в `kit/`, — можно скопировать их вместо генерации |
+| Код уже есть | **B** — [00 Existing project](prompts/00-existing-project/01-adopt.md) | Описать текущее состояние, зафиксировать известные падения, обезопасить самопроверку |
+| Хотите начать разрабатывать сразу | **C** — [00 Quick start](prompts/00-quick-start/01-quick-start.md) | Минимум, без которого скиллы не работают; остальное добирается позже |
+
+На любом пути нельзя пропускать разделы **«Команды»** и **«Самопроверка»** в CLAUDE.md и пробный прогон самопроверки ([02.4](prompts/02-foundation/04-self-test-setup.md)): на них держится самотестирование.
+
+Готовые файлы ставятся в проект одной командой (`-n` не перезаписывает существующие):
+
+```bash
+cp -Rn kit/. /путь/к/проекту/
+```
+
+### 2. Рабочий цикл: каждая фича
+
+1. **Определить размер** — первый промпт [10.1](prompts/10-next-feature/01-small-feature.md): Claude скажет, одна это спека или больше.
+2. **Провести спеку:** знакомый паттерн — `/auto-spec <область> <NN>`; новый или рискованный — по шагам `/new-spec` → `/start-spec` → `/finish-spec` ([08](prompts/08-daily-loop/01-run-specs.md)).
+3. **Ваши решения — три гейта:**
+   - **Гейт 1** — спека: каждый пункт DoD — команда, запрос или действие с наблюдаемым результатом?
+   - **Гейт 2** — план: не выходит ли за Scope?
+   - **Гейт 3** — отчёт о проверке и ревью: подтвердить merge.
+4. **Push main.**
+
+Всё между гейтами делает Claude: реализацию, тесты, самопроверку с исправлениями, ревью.
+
+### 3. Периодически
+
+- **Перед релизом или после крупной фичи** — [этап 09](prompts/09-release-validation/01-exploratory-report.md): исследовательский проход, ключевой сценарий как тест, отказы, аудит правил. Каждая находка — спека `fix-<slug>`, а не быстрый патч.
+- **Ревью пропустило ошибку** — допишите правило в «Архитектурные правила» PROJECT.md: ревьюер проверяет только записанное.
+- **Одна и та же проблема повторяется в спеках** — правило в WOW.md ([04.2, шаг 5](prompts/04-spec-backlog/02-review-backlog.md)).
+
+### 4. Правила работы с промптами
+
+- **Одна спека — одна свежая сессия:** `/clear`, `/rename <область>-<NN>`.
+- **Plan mode** — для всего, что планирует: интервью, PLAN.md, бэклог, план спеки. Длинные промпты — через `Ctrl+G`.
+- **Плейсхолдеры** `<…>` заполняйте конкретикой: чем точнее «Уже решено» и «Вне рамок», тем меньше лишних вопросов и кода.
+- **Пробел нашёлся в плане — правьте спеку, а не промпт.** Поправка в промпте забудется, в спеке — останется.
+- **Отказ скилла не обходите:** он говорит, что сделать (`/new-spec`, закрыть зависимость), — сделайте и повторите.
+- **BLOCKED — проблема окружения, а не повод для ручного «ок»:** чините окружение и прогоняйте весь DoD заново.
+
+## Этапы и файлы
+
+| # | Этап | Файл |
+|---|---|---|
+| 00 | **Быстрый старт: сразу скиллы и субагенты** | [prompts/00-quick-start/01-quick-start.md](prompts/00-quick-start/01-quick-start.md) |
+| 00 | **Перевести существующий проект на флоу** | [prompts/00-existing-project/01-adopt.md](prompts/00-existing-project/01-adopt.md) |
+| 01.1 | Интервью: новый проект | [prompts/01-discovery/01-interview-new-project.md](prompts/01-discovery/01-interview-new-project.md) |
+| 01.2 | Интервью: существующий проект | [prompts/01-discovery/02-interview-existing-project.md](prompts/01-discovery/02-interview-existing-project.md) |
+| 01.3 | Уточнить и проверить PROJECT.md | [prompts/01-discovery/03-refine-and-validate-project.md](prompts/01-discovery/03-refine-and-validate-project.md) |
+| 01.4 | Поэтапный PLAN.md (новый / существующий проект) | [prompts/01-discovery/04-create-plan.md](prompts/01-discovery/04-create-plan.md) |
+| 02.1 | Каркас / базовая линия / инфраструктура | [prompts/02-foundation/01-skeleton-or-baseline.md](prompts/02-foundation/01-skeleton-or-baseline.md) |
+| 02.2 | Сверить шаг с планом и закоммитить | [prompts/02-foundation/02-review-and-commit-step.md](prompts/02-foundation/02-review-and-commit-step.md) |
+| 02.3 | CLAUDE.md, который работает | [prompts/02-foundation/03-claude-md.md](prompts/02-foundation/03-claude-md.md) |
+| 02.4 | **Подготовка к самотестированию** | [prompts/02-foundation/04-self-test-setup.md](prompts/02-foundation/04-self-test-setup.md) |
+| 03.1 | Way of Working | [prompts/03-way-of-working/01-wow.md](prompts/03-way-of-working/01-wow.md) |
+| 03.2 | Шаблон спеки и подключение WOW.md | [prompts/03-way-of-working/02-spec-template-and-import.md](prompts/03-way-of-working/02-spec-template-and-import.md) |
+| 04.1 | Разбить этап на бэклог спек | [prompts/04-spec-backlog/01-breakdown-into-specs.md](prompts/04-spec-backlog/01-breakdown-into-specs.md) |
+| 04.2 | Ревью бэклога | [prompts/04-spec-backlog/02-review-backlog.md](prompts/04-spec-backlog/02-review-backlog.md) |
+| 05.1 | Из заготовки в спеку | [prompts/05-first-specs-by-hand/01-write-spec.md](prompts/05-first-specs-by-hand/01-write-spec.md) |
+| 05.2 | Разработка спеки | [prompts/05-first-specs-by-hand/02-develop-spec.md](prompts/05-first-specs-by-hand/02-develop-spec.md) |
+| 05.3 | **Самопроверка по DoD и merge** | [prompts/05-first-specs-by-hand/03-self-verify-and-merge.md](prompts/05-first-specs-by-hand/03-self-verify-and-merge.md) |
+| 06.1 | **Субагент dod-verifier** | [prompts/06-agents/01-dod-verifier.md](prompts/06-agents/01-dod-verifier.md) |
+| 06.2 | Субагент spec-compliance-reviewer | [prompts/06-agents/02-spec-compliance-reviewer.md](prompts/06-agents/02-spec-compliance-reviewer.md) |
+| 06.3 | Субагент integration-smoke-tester | [prompts/06-agents/03-integration-smoke-tester.md](prompts/06-agents/03-integration-smoke-tester.md) |
+| 07.1 | Скилл /new-spec | [prompts/07-skills/01-new-spec.md](prompts/07-skills/01-new-spec.md) |
+| 07.2 | Скилл /start-spec | [prompts/07-skills/02-start-spec.md](prompts/07-skills/02-start-spec.md) |
+| 07.3 | **Скилл /finish-spec с самотестированием** | [prompts/07-skills/03-finish-spec.md](prompts/07-skills/03-finish-spec.md) |
+| 07.4 | Скилл /auto-spec | [prompts/07-skills/04-auto-spec.md](prompts/07-skills/04-auto-spec.md) |
+| 07.5 | **Скилл /verify-spec** | [prompts/07-skills/05-verify-spec.md](prompts/07-skills/05-verify-spec.md) |
+| 08 | Ежедневный цикл | [prompts/08-daily-loop/01-run-specs.md](prompts/08-daily-loop/01-run-specs.md) |
+| 09.1 | Пройти как пользователь: только отчёт | [prompts/09-release-validation/01-exploratory-report.md](prompts/09-release-validation/01-exploratory-report.md) |
+| 09.2 | Ключевой сценарий как тест | [prompts/09-release-validation/02-e2e-journey-as-test.md](prompts/09-release-validation/02-e2e-journey-as-test.md) |
+| 09.3 | Один отказ — намеренно | [prompts/09-release-validation/03-failure-scenario.md](prompts/09-release-validation/03-failure-scenario.md) |
+| 09.4 | Аудит правил с цитатами | [prompts/09-release-validation/04-rules-audit.md](prompts/09-release-validation/04-rules-audit.md) |
+| 10.1 | **Следующая фича: маленькая** | [prompts/10-next-feature/01-small-feature.md](prompts/10-next-feature/01-small-feature.md) |
+| 10.2 | **Следующая фича: большая** | [prompts/10-next-feature/02-big-feature.md](prompts/10-next-feature/02-big-feature.md) |
+| 10.3 | **Особые случаи: новая область, изменение Done-поведения, баг** | [prompts/10-next-feature/03-special-cases.md](prompts/10-next-feature/03-special-cases.md) |
+
+Жирным — точки входа, самотестирование по DoD и работа после основного плана.
+
+## Готовые файлы (`kit/`)
+
+Структура `kit/` повторяет структуру целевого проекта.
+
+| Файл | Что это |
+|---|---|
+| [kit/CLAUDE.md.example](kit/CLAUDE.md.example) | Структура CLAUDE.md: Команды, Самопроверка, Соглашения, Архитектурные правила, Процесс, `@import` WOW.md |
+| [kit/_agenticdev/WOW.md](kit/_agenticdev/WOW.md) | Way of Working: принципы, ветки, цикл из 10 шагов, правила DoD |
+| [kit/_agenticdev/templates/spec-template.md](kit/_agenticdev/templates/spec-template.md) | Шаблон спеки с исполнимым DoD и разделом «Отчёт о проверке» |
+| [kit/_agenticdev/templates/PROJECT.template.md](kit/_agenticdev/templates/PROJECT.template.md) | Структура PROJECT.md: области, архитектурные правила, ключевой сценарий, сценарии отказов |
+| [kit/_agenticdev/specs/README.md](kit/_agenticdev/specs/README.md) | Таблица статусов спек |
+| [kit/.claude/skills/new-spec/SKILL.md](kit/.claude/skills/new-spec/SKILL.md) | `/new-spec` — создать/дописать спеку с исполнимым DoD |
+| [kit/.claude/skills/start-spec/SKILL.md](kit/.claude/skills/start-spec/SKILL.md) | `/start-spec` — preflight, ветка, коммит спеки, план |
+| [kit/.claude/skills/finish-spec/SKILL.md](kit/.claude/skills/finish-spec/SKILL.md) | `/finish-spec` — реализация, самопроверка, ревью, merge |
+| [kit/.claude/skills/auto-spec/SKILL.md](kit/.claude/skills/auto-spec/SKILL.md) | `/auto-spec` — весь цикл с тремя гейтами |
+| [kit/.claude/skills/verify-spec/SKILL.md](kit/.claude/skills/verify-spec/SKILL.md) | `/verify-spec` — только перепроверить DoD |
+| [kit/.claude/agents/dod-verifier.md](kit/.claude/agents/dod-verifier.md) | Независимое выполнение DoD на живой системе |
+| [kit/.claude/agents/spec-compliance-reviewer.md](kit/.claude/agents/spec-compliance-reviewer.md) | Ревью ветки по спеке и архитектурным правилам |
+| [kit/.claude/agents/integration-smoke-tester.md](kit/.claude/agents/integration-smoke-tester.md) | Ключевой сценарий и сценарии отказов на всей системе |
+
+## Definition of Done, который исполняет Claude
+
+Самотестирование работает, только если каждый пункт DoD — исполнимая проверка:
+
+```markdown
+- [ ] DoD-3 · Тип: HTTP
+  Шаги: `curl -sS -i http://localhost:8080/items/999`
+  Ожидается: статус 404, тело содержит `"not found"`
+- [ ] DoD-4 · Тип: UI
+  Шаги: открыть http://localhost:3000/items, нажать «Добавить» у первого элемента
+  Ожидается: счётчик в шапке увеличился на 1
+```
+
+«Работает», «корректно», «как ожидается» — не DoD. Пункт «вручную» допустим только с причиной. BLOCKED никогда не считается PASS.
+
+## Плейсхолдеры
+
+| Плейсхолдер | Значение |
+|---|---|
+| `<область>` | Модуль, сервис, пакет или слой — папка в `_agenticdev/specs/`. Для маленького проекта одна область, например `core` |
+| `<NN>` | Номер спеки внутри области: `01`, `02`, … Не меняется после merge |
+| `<slug>` | Короткое имя спеки латиницей: `list-items` |
+| `<название шага>` | Название шага из PLAN.md |
+| `<команда …>` | Команда из раздела «Команды» CLAUDE.md |
+
+## Формат файлов промптов
+
+Каждый файл — этап. Внутри шаги: **Где** (какая сессия и режим), **Что делает** (зачем и что получится) и сам промпт в блоке ```` ```text ````. Заполните `<плейсхолдеры>` и отправьте.
+
+## Требования
+
+- Claude Code с поддержкой проектных скиллов (`.claude/skills/`) и субагентов (`.claude/agents/`).
+- Для UI-проверок — браузерный инструмент: Playwright MCP (`claude mcp add playwright -s project -- npx -y @playwright/mcp@latest`) или Claude in Chrome (`/chrome`).

@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+._*
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Claude Code: личные локальные настройки (kit/.claude/ — часть репозитория и не игнорируется)
+.claude/settings.local.json
+**/.claude/settings.local.json
+CLAUDE.local.md
+
+# Temporary and local files
+*.tmp
+*.log
+.env
+.env.*
