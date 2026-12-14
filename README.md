@@ -10,8 +10,8 @@
 00 Quick start        сразу скиллы и субагенты: kit + один промпт подготовки + пробный прогон
 00 Existing project   маршрут для уже существующего кода: что из 01–05 и как применить
 01 Discovery          интервью → PROJECT.md → проверка рамок → PLAN.md
-02 Foundation         каркас / базовая линия → CLAUDE.md (Команды!) → подготовка к самотестированию
-03 Way of working     WOW.md + шаблон спеки с исполнимым DoD
+02 Foundation         каркас / базовая линия → CLAUDE.md (Команды!) → SELFCHECK.md и пробный прогон
+03 Way of working     WOW.md + шаблон спеки + SPEC-GUIDE.md + тест лимитов документов
 04 Spec backlog       этап плана → спеки-заготовки по областям → ревью бэклога
 05 First specs        1–2 спеки вручную: спека → план → реализация → самопроверка → merge
 06 Agents             dod-verifier · spec-compliance-reviewer · integration-smoke-tester
@@ -24,10 +24,11 @@
 ### Цикл одной спеки
 
 ```
-/new-spec ──► ГЕЙТ 1: спека и DoD ──► /start-spec ──► ГЕЙТ 2: план
+/new-spec (репетиция DoD) ──► ГЕЙТ 1: спека и DoD ──► /start-spec ──► ГЕЙТ 2: план
                                                           │
    ┌──────────────────────────── /finish-spec ◄───────────┘
    │  DEVELOP → BUILD (сборка, линтер, тесты)
+   │  REHEARSAL: Claude сам проходит DoD; ошибки спеки — одной правкой
    │  SELF-TEST: dod-verifier выполняет каждый DoD-пункт на живой системе
    │     FAIL → первопричина → исправление → ВЕСЬ DoD заново (≤ 3 итераций)
    │  REVIEW: spec-compliance-reviewer (спека + архитектурные правила)
@@ -65,7 +66,7 @@
 | Код уже есть | **B** — [00 Existing project](prompts/00-existing-project/01-adopt.md) | Описать текущее состояние, зафиксировать известные падения, обезопасить самопроверку |
 | Хотите начать разрабатывать сразу | **C** — [00 Quick start](prompts/00-quick-start/01-quick-start.md) | Минимум, без которого скиллы не работают; остальное добирается позже |
 
-На любом пути нельзя пропускать разделы **«Команды»** и **«Самопроверка»** в CLAUDE.md и пробный прогон самопроверки ([02.4](prompts/02-foundation/04-self-test-setup.md)): на них держится самотестирование.
+На любом пути нельзя пропускать раздел **«Команды»** в CLAUDE.md, **`_agenticdev/SELFCHECK.md`** и пробный прогон самопроверки ([02.4](prompts/02-foundation/04-self-test-setup.md)): на них держится самотестирование.
 
 Готовые файлы ставятся в проект одной командой (`-n` не перезаписывает существующие):
 
@@ -78,7 +79,7 @@ cp -Rn kit/. /путь/к/проекту/
 1. **Определить размер** — первый промпт [10.1](prompts/10-next-feature/01-small-feature.md): Claude скажет, одна это спека или больше.
 2. **Провести спеку:** знакомый паттерн — `/auto-spec <область> <NN>`; новый или рискованный — по шагам `/new-spec` → `/start-spec` → `/finish-spec` ([08](prompts/08-daily-loop/01-run-specs.md)).
 3. **Ваши решения — три гейта:**
-   - **Гейт 1** — спека: каждый пункт DoD — команда, запрос или действие с наблюдаемым результатом?
+   - **Гейт 1** — спека: описывает функциональность, а не перечень кода? Каждый пункт DoD — проверка снаружи с наблюдаемым результатом и результатом репетиции?
    - **Гейт 2** — план: не выходит ли за Scope?
    - **Гейт 3** — отчёт о проверке и ревью: подтвердить merge.
 4. **Push main.**
@@ -89,7 +90,7 @@ cp -Rn kit/. /путь/к/проекту/
 
 - **Перед релизом или после крупной фичи** — [этап 09](prompts/09-release-validation/01-exploratory-report.md): исследовательский проход, ключевой сценарий как тест, отказы, аудит правил. Каждая находка — спека `fix-<slug>`, а не быстрый патч.
 - **Ревью пропустило ошибку** — допишите правило в «Архитектурные правила» PROJECT.md: ревьюер проверяет только записанное.
-- **Одна и та же проблема повторяется в спеках** — правило в WOW.md ([04.2, шаг 5](prompts/04-spec-backlog/02-review-backlog.md)).
+- **Одна и та же проблема повторяется в спеках** — исправьте файл, который её порождает: шаблон, SPEC-GUIDE.md, скилл или агент ([04.2, шаг 5](prompts/04-spec-backlog/02-review-backlog.md)). Частное правило в WOW.md ничего не меняет.
 
 ### 4. Правила работы с промптами
 
@@ -115,7 +116,7 @@ cp -Rn kit/. /путь/к/проекту/
 | 02.3 | CLAUDE.md, который работает | [prompts/02-foundation/03-claude-md.md](prompts/02-foundation/03-claude-md.md) |
 | 02.4 | **Подготовка к самотестированию** | [prompts/02-foundation/04-self-test-setup.md](prompts/02-foundation/04-self-test-setup.md) |
 | 03.1 | Way of Working | [prompts/03-way-of-working/01-wow.md](prompts/03-way-of-working/01-wow.md) |
-| 03.2 | Шаблон спеки и подключение WOW.md | [prompts/03-way-of-working/02-spec-template-and-import.md](prompts/03-way-of-working/02-spec-template-and-import.md) |
+| 03.2 | Шаблон спеки, SPEC-GUIDE.md и ссылки из CLAUDE.md | [prompts/03-way-of-working/02-spec-template-and-import.md](prompts/03-way-of-working/02-spec-template-and-import.md) |
 | 04.1 | Разбить этап на бэклог спек | [prompts/04-spec-backlog/01-breakdown-into-specs.md](prompts/04-spec-backlog/01-breakdown-into-specs.md) |
 | 04.2 | Ревью бэклога | [prompts/04-spec-backlog/02-review-backlog.md](prompts/04-spec-backlog/02-review-backlog.md) |
 | 05.1 | Из заготовки в спеку | [prompts/05-first-specs-by-hand/01-write-spec.md](prompts/05-first-specs-by-hand/01-write-spec.md) |
@@ -146,11 +147,12 @@ cp -Rn kit/. /путь/к/проекту/
 
 | Файл | Что это |
 |---|---|
-| [kit/CLAUDE.md.example](kit/CLAUDE.md.example) | Структура CLAUDE.md: Команды, Самопроверка, Соглашения, Архитектурные правила, Процесс, `@import` WOW.md |
-| [kit/_agenticdev/WOW.md](kit/_agenticdev/WOW.md) | Way of Working: принципы, ветки, цикл из 10 шагов, правила DoD |
-| [kit/_agenticdev/templates/spec-template.md](kit/_agenticdev/templates/spec-template.md) | Шаблон спеки с исполнимым DoD и разделом «Отчёт о проверке» |
-| [kit/_agenticdev/templates/PROJECT.template.md](kit/_agenticdev/templates/PROJECT.template.md) | Структура PROJECT.md: области, архитектурные правила, ключевой сценарий, сценарии отказов |
-| [kit/_agenticdev/specs/README.md](kit/_agenticdev/specs/README.md) | Таблица статусов спек |
+| [kit/CLAUDE.md.example](kit/CLAUDE.md.example) | Структура CLAUDE.md до 60 строк: ссылки на файлы процесса, Команды, Соглашения, UI |
+| [kit/_agenticdev/WOW.md](kit/_agenticdev/WOW.md) | Way of Working: принципы, размер документов, ветки, статусы, цикл из 10 шагов |
+| [kit/_agenticdev/SPEC-GUIDE.md](kit/_agenticdev/SPEC-GUIDE.md) | Что описывает спека (функциональность, а не код) и каким должен быть DoD |
+| [kit/_agenticdev/SELFCHECK.md](kit/_agenticdev/SELFCHECK.md) | Заготовка: как Claude запускает, проверяет и останавливает систему |
+| [kit/_agenticdev/templates/spec-template.md](kit/_agenticdev/templates/spec-template.md) | Шаблон спеки: Цель, Функциональность, Scope, Non-goals, DoD, Отчёт о проверке |
+| [kit/_agenticdev/templates/PROJECT.template.md](kit/_agenticdev/templates/PROJECT.template.md) | Структура PROJECT.md: области, архитектурные правила, ключевой сценарий, сценарии отказов; как делить на файлы |
 | [kit/.claude/skills/new-spec/SKILL.md](kit/.claude/skills/new-spec/SKILL.md) | `/new-spec` — создать/дописать спеку с исполнимым DoD |
 | [kit/.claude/skills/start-spec/SKILL.md](kit/.claude/skills/start-spec/SKILL.md) | `/start-spec` — preflight, ветка, коммит спеки, план |
 | [kit/.claude/skills/finish-spec/SKILL.md](kit/.claude/skills/finish-spec/SKILL.md) | `/finish-spec` — реализация, самопроверка, ревью, merge |
@@ -165,15 +167,24 @@ cp -Rn kit/. /путь/к/проекту/
 Самотестирование работает, только если каждый пункт DoD — исполнимая проверка:
 
 ```markdown
-- [ ] DoD-3 · Тип: HTTP
+- [ ] DoD-3 · HTTP
   Шаги: `curl -sS -i http://localhost:8080/items/999`
   Ожидается: статус 404, тело содержит `"not found"`
-- [ ] DoD-4 · Тип: UI
+- [ ] DoD-4 · UI
   Шаги: открыть http://localhost:3000/items, нажать «Добавить» у первого элемента
   Ожидается: счётчик в шапке увеличился на 1
 ```
 
-«Работает», «корректно», «как ожидается» — не DoD. Пункт «вручную» допустим только с причиной. BLOCKED никогда не считается PASS.
+- DoD проверяет функциональность **снаружи** — как её увидит пользователь или вызывающий код. «В классе X вызывается Y», «в выводе тестов есть имя файла», «grep не находит строку» — не DoD.
+- Сборка, линтер и тесты — не пункты DoD: их выполняет цикл до проверки.
+- «Работает», «корректно», «как ожидается» — не DoD. Пункт «вручную» допустим только с причиной. BLOCKED никогда не считается PASS.
+- Каждый пункт **репетируется** дважды — при написании спеки и после реализации, до `dod-verifier`. Пункт, который проверяющий не может выполнить (меняет файлы репозитория, читает асинхронное состояние без ожидания, ждёт формата вывода), находится до кода, а не на третьей итерации.
+
+## Документы не разрастаются
+
+- **Каждый факт — в одном файле.** Статус — строка Status в спеке, зависимости — PLAN.md, команды — CLAUDE.md, запуск системы — SELFCHECK.md, правила — PROJECT.md. CLAUDE.md не копирует правила и не импортирует WOW.md: он загружается в каждую сессию.
+- **Лимиты строк** (CLAUDE.md — 60, WOW.md и агенты — 80, скиллы — 100, остальное — 120, строка — 160 символов) проверяет тест в команде «Тесты». Не помещается — файл делится по темам, спека — на две.
+- **Урок инцидента** исправляет то, что породило ошибку (шаблон, скилл, агент), а не добавляет в WOW.md частный случай.
 
 ## Плейсхолдеры
 
