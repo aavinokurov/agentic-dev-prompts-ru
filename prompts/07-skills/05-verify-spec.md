@@ -25,7 +25,7 @@
 5. Для каждого FAIL — одна строка с гипотезой, где искать причину. Не исправлять.
 
 Правила: не менять файлы, не коммитить, не мёржить; отчёт в спеку не записывать — это делает только /finish-spec.
-disable-model-invocation: true, argument-hint, allowed-tools: Read Glob Grep и только чтение git.
+disable-model-invocation: true, argument-hint, allowed-tools: Read и только чтение git. Файл — не больше 100 строк.
 ```
 
 ---
