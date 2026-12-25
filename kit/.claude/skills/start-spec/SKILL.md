@@ -5,7 +5,17 @@ description: >-
   и план реализации в plan mode. Отказывает, если зависимости не Done или спека не в формате шаблона. Код не пишет.
 argument-hint: <область> <NN>
 disable-model-invocation: true
-allowed-tools: Read Bash(git status *) Bash(git branch *) Bash(git switch *) Bash(git add -- *) Bash(git commit -m *) Bash(git log *) Bash(git show *)
+allowed-tools:
+  - Read
+  - Bash(git status *)
+  - Bash(git branch *)
+  - Bash(git rev-parse *)
+  - Bash(git fetch *)
+  - Bash(git switch *)
+  - Bash(git add -- *)
+  - Bash(git commit -m *)
+  - Bash(git log *)
+  - Bash(git show *)
 ---
 
 # /start-spec — запустить одну спеку
@@ -23,14 +33,16 @@ allowed-tools: Read Bash(git status *) Bash(git branch *) Bash(git switch *) Bas
 1. **Найти спеку:** ровно один файл `_agenticdev/specs/$0/$1-*.md` — это `<спека>`; `<slug>` — имя без `$1-` и `.md`.
    Нет файла — «запустите `/new-spec $0 $1`».
 2. **Preflight** — только чтение. Назови все непрошедшие проверки сразу, а не первую.
-   - Ветка — `main`. В рабочем дереве нет ничего, кроме `<спека>`.
+   - Ветка — стартовая точка (`_agenticdev/AUTOPILOT.md`, «Рабочая копия»): `HEAD` совпадает с `<база>`.
+   - В рабочем дереве нет ничего, кроме `<спека>`; после согласованного деления — ещё PLAN.md и заготовка новой спеки.
    - Status — `Not started`; ветки `feature/$0-$1-<slug>` нет.
    - У каждой зависимости из строки спеки в PLAN.md Status в её файле начинается с `Done (`.
    - Спека в формате `_agenticdev/templates/spec-template.md`: те же разделы в том же порядке; нет пустых разделов,
      подсказок `<!-- -->` (кроме «Отчёта о проверке»), «TBD», «TODO»; не больше 150 строк;
      у каждого `DoD-N` есть Тип, «Шаги» и «Ожидается» со значением. Спека в старом формате — не прошло.
 3. **Ветка:** `git switch -c feature/$0-$1-<slug>`. Имя не придумывается и не спрашивается.
-4. **Коммит спеки** — первым коммитом ветки, отдельно от всего остального: `Status: Not started` → `Status: In progress`,
+4. **Коммит спеки** — первым коммитом ветки, отдельно от всего остального; спеку делили — перед ним коммит деления
+   (`git add -- <PLAN.md> <заготовка>`, сообщение по «Деление спеки» SPEC-GUIDE.md). `Status: Not started` → `Status: In progress`,
    `git add -- <спека>`, коммит «spec commit before implementation». Проверь: в коммите только `<спека>`,
    дерево чистое. Не так — остановись и доложи; историю не переписывай.
 5. **План в plan mode.** Прочитай спеку целиком, правила PROJECT.md, на которые она ссылается, CLAUDE.md и код
