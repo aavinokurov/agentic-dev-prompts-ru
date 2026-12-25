@@ -15,9 +15,9 @@ input=$(cat)
 command=$(jq -r '.tool_input.command // ""' <<<"$input")
 cwd=$(jq -r '.cwd // ""' <<<"$input")
 
-# A git merge command: at a line start or after ; & | ( ` $( — also with options such as git -C <dir> merge.
-# Words inside a quoted message, git merge-base and gh pr merge do not match.
-if ! grep -Eq '(^|[;&|(`])[[:space:]]*git([[:space:]]+-[A-Za-z][[:space:]]+[^[:space:]]+)*[[:space:]]+merge([[:space:]]|$)' <<<"$command"; then
+# A git merge command: at a line start or after ; & | ( $( — also with options such as git -C <dir> merge.
+# Words inside a quoted message or a Markdown code span, git merge-base and gh pr merge do not match.
+if ! grep -Eq '(^|[;&|(])[[:space:]]*git([[:space:]]+-[A-Za-z][[:space:]]+[^[:space:]]+)*[[:space:]]+merge([[:space:]]|$)' <<<"$command"; then
   exit 0
 fi
 
