@@ -2,7 +2,7 @@
 
 Библиотека промптов и готовых файлов для **spec-driven разработки с Claude Code**. Подходит для любого стека и архитектуры: монолит, модульный монолит, сервисы, библиотека, CLI, фронтенд; новый проект или существующий код.
 
-Одна спека — одна подфича — одна feature-ветка. **В конце каждой фичи Claude сам проверяет код по Definition of Done**: поднимает систему, выполняет команды, HTTP-запросы и действия в браузере, при провале ищет первопричину, чинит и перепроверяет весь DoD. Человек принимает три решения — спека, план, merge — и утверждает merge по отчёту с доказательствами.
+Одна спека — одна подфича — одна feature-ветка. **В конце каждой фичи Claude сам проверяет код по Definition of Done**: поднимает систему, выполняет команды, HTTP-запросы и действия в браузере, при провале ищет первопричину, чинит и перепроверяет весь DoD. В ручном режиме человек принимает три решения — спека, план, merge. На **автопилоте** (`/auto-spec`) гейтов нет: Claude сам решает всё, кроме закрытого списка эскалаций (деление спеки, правка архитектурных правил, расширение Scope и т. п.), а человек читает итог и сливает. `/run-specs` ведёт несколько спек **параллельно** — каждую в своём git worktree фоновым сабагентом.
 
 ## Флоу
 
@@ -15,8 +15,8 @@
 04 Spec backlog       этап плана → спеки-заготовки по областям → ревью бэклога
 05 First specs        1–2 спеки вручную: спека → план → реализация → самопроверка → merge
 06 Agents             dod-verifier · spec-compliance-reviewer · integration-smoke-tester
-07 Skills             /new-spec · /start-spec · /finish-spec · /auto-spec · /verify-spec
-08 Daily loop         /auto-spec для знакомого, по шагам для нового
+07 Skills             /new-spec · /start-spec · /finish-spec · /auto-spec · /verify-spec · /run-specs
+08 Daily loop         /run-specs волной или /auto-spec для знакомого, по шагам для нового
 09 Release validation исследовательский проход · ключевой сценарий как тест · отказ · аудит правил
 10 Next feature       план реализован, нужна новая фича: маленькая · большая · особые случаи
 ```
@@ -36,6 +36,19 @@
    └► ГЕЙТ 3: человек подтверждает merge ──► Done ──► merge --no-ff ──► ветка удалена
 ```
 
+### Автопилот и волна
+
+```
+/run-specs ── таблица готовых спек ──► человек выбирает волну
+   ├─ раннер /auto-spec <обл> <NN>  (фоновый сабагент, свой worktree) ─┐
+   ├─ раннер /auto-spec …                                            ├─ гейтов нет; система и браузер —
+   └─ раннер /auto-spec …                                            ┘  общий стенд под блокировкой
+   «Нужно решение» (эскалация) ──► вопрос человеку ──► ответ раннеру
+   итог волны: PR или ветки, решения без человека, правки спеки ──► человек сливает ──► «дальше»
+```
+
+Правила автопилота — в одном файле `_agenticdev/AUTOPILOT.md`: что заменяет каждый гейт, закрытый список эскалаций, слияние с базой при конфликте, какие спеки можно вести одновременно (одна на область, одна со сменой схемы хранилища).
+
 ## Как пользоваться
 
 Работа делится на две части: разовый **вход** — один раз на проект — и **рабочий цикл**, который повторяется для каждой фичи.
@@ -48,7 +61,7 @@
                                      ▼
             ┌──────────── РАБОЧИЙ ЦИКЛ (каждая фича) ────────────┐
             │  новая работа → размер? (10.1)                     │
-            │     маленькая → /auto-spec <область> <NN>          │
+            │     маленькая → /auto-spec или /run-specs          │
             │     большая  → 10.2: PROJECT/PLAN → бэклог → спеки │
             │     особая   → 10.3: новая область / change / fix  │
             │  каждая спека: ГЕЙТ 1 спека → ГЕЙТ 2 план →        │
@@ -77,8 +90,8 @@ cp -Rn kit/. /путь/к/проекту/
 ### 2. Рабочий цикл: каждая фича
 
 1. **Определить размер** — первый промпт [10.1](prompts/10-next-feature/01-small-feature.md): Claude скажет, одна это спека или больше.
-2. **Провести спеку:** знакомый паттерн — `/auto-spec <область> <NN>`; новый или рискованный — по шагам `/new-spec` → `/start-spec` → `/finish-spec` ([08](prompts/08-daily-loop/01-run-specs.md)).
-3. **Ваши решения — три гейта:**
+2. **Провести спеку:** несколько готовых — `/run-specs` (волна параллельно); одна знакомая — `/auto-spec <область> <NN>`; новый или рискованный паттерн — по шагам `/new-spec` → `/start-spec` → `/finish-spec` ([08](prompts/08-daily-loop/01-run-specs.md)).
+3. **Ваши решения.** На автопилоте — выбор волны, ответы на эскалации и merge по итогу. В ручном режиме — три гейта:
    - **Гейт 1** — спека: описывает функциональность, а не перечень кода? Каждый пункт DoD — проверка снаружи с наблюдаемым результатом и результатом репетиции?
    - **Гейт 2** — план: не выходит ли за Scope?
    - **Гейт 3** — отчёт о проверке и ревью: подтвердить merge.
@@ -94,7 +107,7 @@ cp -Rn kit/. /путь/к/проекту/
 
 ### 4. Правила работы с промптами
 
-- **Одна спека — одна свежая сессия:** `/clear`, `/rename <область>-<NN>`.
+- **Одна спека — одна свежая сессия или один раннер:** `/clear`, `/rename <область>-<NN>`; волну ведёт отдельная сессия `/run-specs` в auto mode.
 - **Plan mode** — для всего, что планирует: интервью, PLAN.md, бэклог, план спеки. Длинные промпты — через `Ctrl+G`.
 - **Плейсхолдеры** `<…>` заполняйте конкретикой: чем точнее «Уже решено» и «Вне рамок», тем меньше лишних вопросов и кода.
 - **Пробел нашёлся в плане — правьте спеку, а не промпт.** Поправка в промпте забудется, в спеке — останется.
@@ -128,8 +141,9 @@ cp -Rn kit/. /путь/к/проекту/
 | 07.1 | Скилл /new-spec | [prompts/07-skills/01-new-spec.md](prompts/07-skills/01-new-spec.md) |
 | 07.2 | Скилл /start-spec | [prompts/07-skills/02-start-spec.md](prompts/07-skills/02-start-spec.md) |
 | 07.3 | **Скилл /finish-spec с самотестированием** | [prompts/07-skills/03-finish-spec.md](prompts/07-skills/03-finish-spec.md) |
-| 07.4 | Скилл /auto-spec | [prompts/07-skills/04-auto-spec.md](prompts/07-skills/04-auto-spec.md) |
+| 07.4 | **Скилл /auto-spec и правила автопилота** | [prompts/07-skills/04-auto-spec.md](prompts/07-skills/04-auto-spec.md) |
 | 07.5 | **Скилл /verify-spec** | [prompts/07-skills/05-verify-spec.md](prompts/07-skills/05-verify-spec.md) |
+| 07.6 | **Скилл /run-specs: волна спек параллельно** | [prompts/07-skills/06-run-specs.md](prompts/07-skills/06-run-specs.md) |
 | 08 | Ежедневный цикл | [prompts/08-daily-loop/01-run-specs.md](prompts/08-daily-loop/01-run-specs.md) |
 | 09.1 | Пройти как пользователь: только отчёт | [prompts/09-release-validation/01-exploratory-report.md](prompts/09-release-validation/01-exploratory-report.md) |
 | 09.2 | Ключевой сценарий как тест | [prompts/09-release-validation/02-e2e-journey-as-test.md](prompts/09-release-validation/02-e2e-journey-as-test.md) |
@@ -149,18 +163,21 @@ cp -Rn kit/. /путь/к/проекту/
 |---|---|
 | [kit/CLAUDE.md.example](kit/CLAUDE.md.example) | Структура CLAUDE.md до 60 строк: ссылки на файлы процесса, Команды, Соглашения, UI |
 | [kit/_agenticdev/WOW.md](kit/_agenticdev/WOW.md) | Way of Working: принципы, размер документов, ветки, статусы, цикл из 10 шагов |
-| [kit/_agenticdev/SPEC-GUIDE.md](kit/_agenticdev/SPEC-GUIDE.md) | Что описывает спека (функциональность, а не код) и каким должен быть DoD |
-| [kit/_agenticdev/SELFCHECK.md](kit/_agenticdev/SELFCHECK.md) | Заготовка: как Claude запускает, проверяет и останавливает систему |
+| [kit/_agenticdev/AUTOPILOT.md](kit/_agenticdev/AUTOPILOT.md) | Автопилот: что заменяет гейты, эскалации, worktree, слияние с базой, закрытие, волна |
+| [kit/_agenticdev/SPEC-GUIDE.md](kit/_agenticdev/SPEC-GUIDE.md) | Что описывает спека (функциональность, а не код), каким должен быть DoD и как делить спеку |
+| [kit/_agenticdev/SELFCHECK.md](kit/_agenticdev/SELFCHECK.md) | Заготовка: стенд, как Claude запускает, проверяет и останавливает систему |
 | [kit/_agenticdev/templates/spec-template.md](kit/_agenticdev/templates/spec-template.md) | Шаблон спеки: Цель, Функциональность, Scope, Non-goals, DoD, Отчёт о проверке |
 | [kit/_agenticdev/templates/PROJECT.template.md](kit/_agenticdev/templates/PROJECT.template.md) | Структура PROJECT.md: области, архитектурные правила, ключевой сценарий, сценарии отказов; как делить на файлы |
 | [kit/.claude/skills/new-spec/SKILL.md](kit/.claude/skills/new-spec/SKILL.md) | `/new-spec` — создать/дописать спеку с исполнимым DoD |
 | [kit/.claude/skills/start-spec/SKILL.md](kit/.claude/skills/start-spec/SKILL.md) | `/start-spec` — preflight, ветка, коммит спеки, план |
 | [kit/.claude/skills/finish-spec/SKILL.md](kit/.claude/skills/finish-spec/SKILL.md) | `/finish-spec` — реализация, самопроверка, ревью, merge |
-| [kit/.claude/skills/auto-spec/SKILL.md](kit/.claude/skills/auto-spec/SKILL.md) | `/auto-spec` — весь цикл с тремя гейтами |
+| [kit/.claude/skills/auto-spec/SKILL.md](kit/.claude/skills/auto-spec/SKILL.md) | `/auto-spec` — весь цикл без гейтов, вопросы только на эскалациях |
+| [kit/.claude/skills/run-specs/SKILL.md](kit/.claude/skills/run-specs/SKILL.md) | `/run-specs` — волна спек параллельно: раннеры в worktree, эскалации, уборка |
 | [kit/.claude/skills/verify-spec/SKILL.md](kit/.claude/skills/verify-spec/SKILL.md) | `/verify-spec` — только перепроверить DoD |
 | [kit/.claude/agents/dod-verifier.md](kit/.claude/agents/dod-verifier.md) | Независимое выполнение DoD на живой системе |
 | [kit/.claude/agents/spec-compliance-reviewer.md](kit/.claude/agents/spec-compliance-reviewer.md) | Ревью ветки по спеке и архитектурным правилам |
 | [kit/.claude/agents/integration-smoke-tester.md](kit/.claude/agents/integration-smoke-tester.md) | Ключевой сценарий и сценарии отказов на всей системе |
+| [kit/.claude/hooks/guard-git-merge.sh](kit/.claude/hooks/guard-git-merge.sh) | Hook: из `git merge` разрешены только слияние базы в feature-ветку и закрытие по AUTOPILOT.md |
 
 ## Definition of Done, который исполняет Claude
 
@@ -203,5 +220,5 @@ cp -Rn kit/. /путь/к/проекту/
 
 ## Требования
 
-- Claude Code с поддержкой проектных скиллов (`.claude/skills/`) и субагентов (`.claude/agents/`).
+- Claude Code с поддержкой проектных скиллов (`.claude/skills/`), субагентов (`.claude/agents/`), вложенных и фоновых сабагентов с `isolation: worktree` и hook'ов; `jq` для hook'а.
 - Для UI-проверок — браузерный инструмент: Playwright MCP (`claude mcp add playwright -s project -- npx -y @playwright/mcp@latest`) или Claude in Chrome (`/chrome`).
